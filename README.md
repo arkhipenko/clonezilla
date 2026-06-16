@@ -23,9 +23,9 @@ The only user intervention is to boot the target computer into Clonezilla bootab
 
 - Automatically start Custom backup option
 
-- Inspect local partitions looking for `backup.conf` configuration file in the root folder
+- Inspect local partitions looking for `clonezilla-autobackup.conf` configuration file in the root folder
 
-- Compare hardware ID of the target hardware to the hardware ID in the `backup.conf` (correct backup configuration check)
+- Compare hardware ID of the target hardware to the hardware ID in the `clonezilla-autobackup.conf` (correct backup configuration check)
 
 - Determine backup target partition (backup folder is created in the root folder on that partition)
 
@@ -37,7 +37,7 @@ The only user intervention is to boot the target computer into Clonezilla bootab
 
 ### Outcome
 
-The resulting backup is created in a folder (folder name is supplied in the `backup.conf` file) on the backup partition (partition is supplied in the `backup.conf` file). Backup parameters are also supplied in the `backup.conf` file. Those are passed to Clonezilla engine at runtime.
+The resulting backup is created in a folder (folder name is supplied in the `clonezilla-autobackup.conf` file) on the backup partition (partition is supplied in the `clonezilla-autobackup.conf` file). Backup parameters are also supplied in the `clonezilla-autobackup.conf` file. Those are passed to Clonezilla engine at runtime.
 
 
 ## Bill of Materials
@@ -95,76 +95,87 @@ Relevant fdisk output for this disk is:
 
  1. Set timeout to 5 seconds (default is 30):
 
-		set timeout = "5"
+    set timeout = "5"
 
- 2. Location this line (usually the first Clonezilla menu item):
+ 2. Locate this line (usually the first Clonezilla menu item):
 
-		menuentry --hotkey=r "Clonezilla live (VGA 800x600 & To RAM)" --id live-toram {
+    menuentry --hotkey=r "Clonezilla live (VGA 800x600 & To RAM)" --id live-toram {
 
  3. Copy the entire `menuentry` block ahead of the first menublock - the default menu item is 0 (first on the list)
 
-		menuentry --hotkey=r "Clonezilla live (VGA 800x600 & To RAM)" --id live-toram {
-		  search --set -f /live/vmlinuz
-		  $linux_cmd /live/vmlinuz boot=live union=overlay username=user hostname=noble config quiet loglevel=0 noswap edd=on nomodeset enforcing=0 noeject locales= keyboard-layouts= ocs_live_run="ocs-live-general" ocs_live_extra_param="" ocs_live_batch="no" vga=788 toram=live,syslinux,EFI,boot,.disk,utils net.ifnames=0  splash i915.blacklist=yes radeonhd.blacklist=yes nouveau.blacklist=yes vmwgfx.enable_fbdev=1
-		  $initrd_cmd /live/initrd.img
-		}
+``
+    menuentry --hotkey=r "Clonezilla live (VGA 800x600 & To RAM)" --id live-toram {
+      search --set -f /live/vmlinuz
+      $linux_cmd /live/vmlinuz boot=live union=overlay username=user hostname=noble config quiet loglevel=0 noswap edd=on nomodeset enforcing=0 noeject locales= keyboard-layouts= ocs_live_run="ocs-live-general" ocs_live_extra_param="" ocs_live_batch="no" vga=788 toram=live,syslinux,EFI,boot,.disk,utils net.ifnames=0  splash i915.blacklist=yes radeonhd.blacklist=yes nouveau.blacklist=yes vmwgfx.enable_fbdev=1
+      $initrd_cmd /live/initrd.img
+    }
+``
+
 
  4. In the new block, modify the menuitem description and the boot command according to the following:
 
-		menuentry --hotkey=r "Clonezilla Autobackup (VGA 800x600 & To RAM)" --id live-autobackup {
-		  search --set -f /live/vmlinuz
-		  $linux_cmd /live/vmlinuz boot=live union=overlay username=user hostname=noble config quiet loglevel=0 noswap edd=on nomodeset enforcing=0 noeject locales=locales=en_EN.UTF-8 keyboard-layouts=NONE ocs_live_run="/lib/live/mount/medium/live/custom-ocs" ocs_live_extra_param="" ocs_live_batch="no" vga=788 toram=live,syslinux,EFI,boot,.disk,utils net.ifnames=0  splash i915.blacklist=yes radeonhd.blacklist=yes nouveau.blacklist=yes vmwgfx.enable_fbdev=1
-		  $initrd_cmd /live/initrd.img
-		}
-
+``
+    menuentry --hotkey=r "Clonezilla Autobackup (VGA 800x600 & To RAM)" --id live-autobackup {
+      search --set -f /live/vmlinuz
+      $linux_cmd /live/vmlinuz boot=live union=overlay username=user hostname=noble config quiet loglevel=0 noswap edd=on nomodeset enforcing=0 noeject locales=en_EN.UTF-8 keyboard-layouts=NONE ocs_live_run="/run/live/medium/live/custom-ocs" ocs_live_extra_param="" ocs_live_batch="no" vga=788 toram=live,syslinux,EFI,boot,.disk,utils net.ifnames=0  splash i915.blacklist=yes radeonhd.blacklist=yes nouveau.blacklist=yes vmwgfx.enable_fbdev=1
+      $initrd_cmd /live/initrd.img
+    }
+``
+    ... which is essentially this overwritten partials:
+    `--id live-autobackup`
+    `locales=en_EN.UTF-8 keyboard-layouts=NONE ocs_live_run="/run/live/medium/live/custom-ocs"`
+ 
  5. Save `grub.cfg` file
 
 The autobackup setup of Clonezilla is now complete.
 
 ### Prepare target computer
 
-#### Backup configuration file
-Backup configuration file tells automatic Clonezilla what kind of backup needs to be performed.
+#### clonezilla-autobackup.conf configuration file
+clonezilla-autobackup.conf configuration file tells automatic Clonezilla what kind of backup needs to be performed.
 It should be localed in the root folder on one of the drives of the target computer:
 
-		/backup.conf
+    /clonezilla-autobackup.conf
 
 A sample backup file is below:
+    
+```
+# This is a comment, and is ignored
+4c4c4544-0054-3610-804a-c7c04f444b33
+7B0DFCE74B228860
+-q2 -j2 -nogui -z1p -i 2000000 -p poweroff savedisk xps15dev_system
+D2DE19FADE19D815
+```
 
-		4c4c4544-0054-3610-804a-c7c04f444b33
-		7B0DFCE74B228860
-		-q2 -j2 -nogui -z1p -i 2000000 -p poweroff savedisk xps15dev_system
-		D2DE19FADE19D815
- 
 Let's review it line by line
 
 ##### Line 1 - hardware ID of the target machine:
 
-		00020003-0004-0005-0006-000700080009
+    00020003-0004-0005-0006-000700080009
 
 This ID could be looked up with this command: `sudo lshw -quiet -class system | grep configuration | grep uuid`
+(Alternative command: `sudo cat /sys/class/dmi/id/product_uuid`)
 
-		$ sudo lshw -quiet -class system | grep configuration | grep uuid
-		configuration: boot=normal chassis=desktop family=Default string sku=Default string uuid=00020003-0004-0005-0006-000700080009
+    $ sudo lshw -quiet -class system | grep configuration | grep uuid
+    configuration: boot=normal chassis=desktop family=Default string sku=Default string uuid=00020003-0004-0005-0006-000700080009
 
 
-The easiest way to build `backup.conf` file is to boot into interactive Clonezilla, drop into shell instead of starting the backup and look it up there. 
+The easiest way to build `clonezilla-autobackup.conf` file is to boot into interactive Clonezilla, drop into shell instead of starting the backup and look it up there. 
 Clonezilla checks if correct configuration file has been found and ignores the ones with unmatched hardware IDs
 
 
 ##### Line 2 - UUID of the partition to store back up file on
 
-		7B0DFCE74B228860
+    7B0DFCE74B228860
 
 If the target computer has mulitple disk drives, you can specify on of the partitions on the drives that are not part of the backup.
 Typically this is the partition UUID of the DATA partition of the 2TB backup drive we are building.
 Note that `7B0DFCE74B228860` is UUID of an exFAT partition (windows). Linux ext4 partition UUID will look like `38d9e8cd-deda-4735-ad97-a795665e77fe`
-You can look up partition UUIDs using `sudo blkid` command.
-
+You can look up partition UUIDs using `sudo blkid` command (Alternative command: `lsblk -f`).
 
 ##### Line 3 - Clonezilla command line arguments
 
-		-q2 -j2 -nogui -z1p -i 2000000 -p poweroff savedisk xps15dev_system
+    -q2 -j2 -nogui -z1p -i 2000000 -p poweroff savedisk xps15dev_system
 
 One by one:
 
@@ -177,12 +188,12 @@ One by one:
 - `savedisk` is command to backup the entire drive (`saveparts` saves individual partitions).
 - `xps15dev_system` is the name of the target folder for the backup.
 
-The esiest way to build this line is to run an interactive Clonezilla session, select all desired parameters and save the resulting command line.
+The easiest way to build this line is to run an interactive Clonezilla session, select all desired parameters and save the resulting command line.
 There is also a command line reference here:  [Man page of ocs-sr](https://clonezilla.org/fine-print-live-doc.php?path=./clonezilla-live/doc/98_ocs_related_command_manpages/01-ocs-sr.doc#google_vignette)
 
 ##### Line 4, 5, 6 and so on
 
-		D2DE19FADE19D815
+    D2DE19FADE19D815
 
 Lines 4 onward list UUID of partitions being backed up. 
 If you are using `savedisk` command - any partion on a disk will make Clonezilla backup the entire disk.
